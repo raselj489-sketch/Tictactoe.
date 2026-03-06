@@ -1,0 +1,337 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe Arena</title><style>
+*{box-sizing:border-box}
+
+body{
+margin:0;
+height:100vh;
+font-family:Segoe UI,Arial;
+display:flex;
+align-items:center;
+justify-content:center;
+color:white;
+background:radial-gradient(circle at 30% 30%,#2b1055,#0f2027,#000);
+overflow:hidden;
+}
+
+/* moving particles background */
+body::before{
+content:"";
+position:absolute;
+width:200%;
+height:200%;
+background-image:radial-gradient(#ffffff22 1px,transparent 1px);
+background-size:40px 40px;
+animation:stars 60s linear infinite;
+}
+
+@keyframes stars{
+from{transform:translateY(0)}
+to{transform:translateY(-1000px)}
+}
+
+.panel{
+position:relative;
+background:rgba(0,0,0,0.6);
+backdrop-filter:blur(10px);
+padding:30px;
+border-radius:20px;
+width:380px;
+text-align:center;
+box-shadow:0 0 40px #00f2ff55;
+}
+
+h1{
+margin-top:0;
+letter-spacing:2px;
+text-shadow:0 0 10px cyan;
+}
+
+.screen{display:none}
+.screen.active{display:block}
+
+button{
+padding:12px 20px;
+margin:8px;
+border:none;
+border-radius:12px;
+font-size:15px;
+cursor:pointer;
+background:linear-gradient(45deg,#00f2ff,#00ffa6);
+color:black;
+font-weight:bold;
+transition:0.25s;
+}
+
+button:hover{
+transform:scale(1.1);
+box-shadow:0 0 12px #00f2ff;
+}
+
+.levelBtn{
+background:linear-gradient(45deg,#ffd166,#ff7b00);
+}
+
+/* scoreboard */
+.scoreboard{
+display:flex;
+justify-content:space-between;
+margin-top:10px;
+background:#00000066;
+padding:8px;
+border-radius:10px;
+font-size:14px;
+}
+
+.hero{
+font-size:13px;
+}
+
+/* board */
+#board{
+margin-top:20px;
+display:grid;
+grid-template-columns:repeat(3,95px);
+grid-template-rows:repeat(3,95px);
+gap:10px;
+justify-content:center;
+}
+
+.cell{
+background:#0c0c0c;
+border:2px solid #00f2ff55;
+font-size:40px;
+display:flex;
+align-items:center;
+justify-content:center;
+border-radius:14px;
+cursor:pointer;
+transition:0.25s;
+animation:spawn .3s ease;
+}
+
+.cell:hover{
+background:#00f2ff22;
+box-shadow:0 0 10px #00f2ff;
+}
+
+.cell.x{
+color:#ff4d6d;
+text-shadow:0 0 10px #ff4d6d;
+}
+
+.cell.o{
+color:#2ecc71;
+text-shadow:0 0 10px #2ecc71;
+}
+
+@keyframes spawn{
+from{transform:scale(.3);opacity:0}
+to{transform:scale(1);opacity:1}
+}
+
+#status{
+margin-top:10px;
+font-size:16px;
+text-shadow:0 0 8px white;
+}
+
+.win{
+background:#00ffa633 !important;
+animation:flash 1s infinite;
+}
+
+@keyframes flash{
+0%{box-shadow:0 0 5px #00ffa6}
+50%{box-shadow:0 0 25px #00ffa6}
+100%{box-shadow:0 0 5px #00ffa6}
+}
+
+</style></head><body><div class="panel"><div id="menu" class="screen active">
+<h1>⚔ TicTac Arena</h1>
+<p>Battle Strategy Game</p>
+<button onclick="openLevelMenu()">VS Computer</button>
+<button onclick="startGame('pvp')">2 Player Battle</button>
+</div><div id="levelMenu" class="screen">
+<h2>Select Difficulty</h2>
+<button class="levelBtn" onclick="startGame('easy')">Easy Bot</button>
+<button class="levelBtn" onclick="startGame('medium')">Medium Bot</button>
+<button class="levelBtn" onclick="startGame('hard')">Hard Bot</button>
+<br>
+<button onclick="backMenu()">Back</button>
+</div><div id="game" class="screen">
+<h2 id="modeText"></h2><div class="scoreboard">
+<div class="hero">🔴 Hero X : <span id="scoreX">0</span></div>
+<div class="hero">🟢 Hero O : <span id="scoreO">0</span></div>
+<div class="hero">⚔ Draw : <span id="scoreDraw">0</span></div>
+</div><div id="board"></div>
+<div id="status"></div>
+<br>
+<button onclick="reset()">New Round</button>
+<button onclick="backMenu()">Menu</button>
+</div></div><script>
+let board = Array(9).fill(null)
+let current='X'
+let mode='pvp'
+let running=false
+
+let scoreX=0
+let scoreO=0
+let scoreDraw=0
+
+const boardEl=document.getElementById('board')
+const statusEl=document.getElementById('status')
+
+function updateScore(){
+document.getElementById('scoreX').textContent=scoreX
+document.getElementById('scoreO').textContent=scoreO
+document.getElementById('scoreDraw').textContent=scoreDraw
+}
+
+function show(id){
+document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'))
+document.getElementById(id).classList.add('active')
+}
+
+function openLevelMenu(){show('levelMenu')}
+
+function backMenu(){show('menu')}
+
+function startGame(m){
+mode=m
+show('game')
+
+let text=''
+if(m==='pvp') text='2 Player Arena'
+if(m==='easy') text='Battle vs Easy Bot'
+if(m==='medium') text='Battle vs Medium Bot'
+if(m==='hard') text='Battle vs Hard Bot'
+
+document.getElementById('modeText').textContent=text
+
+reset()
+}
+
+function reset(){
+board=Array(9).fill(null)
+current='X'
+running=true
+boardEl.innerHTML=''
+
+board.forEach((_,i)=>{
+const cell=document.createElement('div')
+cell.className='cell'
+cell.onclick=()=>move(i)
+boardEl.appendChild(cell)
+})
+
+statusEl.textContent='Turn : '+current
+}
+
+function move(i){
+if(!running||board[i]) return
+
+board[i]=current
+
+const cell=boardEl.children[i]
+cell.textContent=current
+cell.classList.add(current.toLowerCase())
+
+if(checkWin(current)){
+statusEl.textContent=current+' Wins The Battle!'
+
+highlightWin()
+
+if(current==='X') scoreX++
+else scoreO++
+
+updateScore()
+running=false
+return
+}
+
+if(board.every(c=>c)){
+statusEl.textContent='Draw Battle!'
+scoreDraw++
+updateScore()
+running=false
+return
+}
+
+current=current==='X'?'O':'X'
+statusEl.textContent='Turn : '+current
+
+if(mode!=='pvp' && current==='O' && running){
+setTimeout(cpuMove,450)
+}
+}
+
+function highlightWin(){
+const w=[
+[0,1,2],[3,4,5],[6,7,8],
+[0,3,6],[1,4,7],[2,5,8],
+[0,4,8],[2,4,6]
+]
+
+for(let combo of w){
+if(combo.every(i=>board[i]===current)){
+combo.forEach(i=>boardEl.children[i].classList.add('win'))
+}
+}
+}
+
+function cpuMove(){
+if(mode==='easy') randomMove()
+
+if(mode==='medium'){
+if(!tryWin('O')){
+if(!tryWin('X')) randomMove()
+}
+}
+
+if(mode==='hard'){
+if(!tryWin('O')){
+if(!tryWin('X')){
+if(board[4]===null) move(4)
+else randomMove()
+}
+}
+}
+}
+
+function randomMove(){
+let empty=board.map((v,i)=>v?null:i).filter(v=>v!==null)
+let choice=empty[Math.floor(Math.random()*empty.length)]
+move(choice)
+}
+
+function tryWin(p){
+for(let i=0;i<9;i++){
+if(board[i]===null){
+board[i]=p
+if(checkWin(p)){
+board[i]=null
+move(i)
+return true
+}
+board[i]=null
+}
+}
+return false
+}
+
+function checkWin(p){
+const w=[
+[0,1,2],[3,4,5],[6,7,8],
+[0,3,6],[1,4,7],[2,5,8],
+[0,4,8],[2,4,6]
+]
+return w.some(c=>c.every(i=>board[i]===p))
+}
+
+updateScore()
+</script></body>
+</html>
